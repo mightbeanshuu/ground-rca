@@ -1,0 +1,19 @@
+services:
+  api:
+    build:
+      context: ./backend
+    environment:
+      GROUND_RCA_DATABASE_URL: sqlite:////data/ground_rca.db
+      GROUND_RCA_SEED_DEMO_DATA: "true"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ground_rca_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 5s
+      timeout: 2s
+      retries: 10
+
+volumes:
+  ground_rca_data:

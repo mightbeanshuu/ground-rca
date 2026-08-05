@@ -1,0 +1,12 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "env": {
+    "GROUND_RCA_DATABASE_URL": "sqlite:////tmp/ground_rca.db",
+    "GROUND_RCA_SEED_DEMO_DATA": "true"
+  },
+  "functions": {
+    "app/main.py": {
+      "excludeFiles": "{tests/**,**/test_*.py,.pytest_cache/**}"
+    }
+  }
+}
