@@ -18,7 +18,7 @@ jobs:
       - run: uv sync --extra dev --locked
       - run: uv run ruff check .
       - run: uv run pytest --cov=app --cov-report=term-missing
-      - run: docker-compose -f ../docker-compose.yml config
+      - run: docker compose -f ../docker-compose.yml config
 
   frontend:
     runs-on: ubuntu-latest
