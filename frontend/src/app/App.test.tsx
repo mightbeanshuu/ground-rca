@@ -37,6 +37,9 @@ describe("GROUND//RCA console", () => {
   it("renders causal evidence, challenged hypotheses and proof lineage", async () => {
     renderApp();
 
+    const homeLink = screen.getByRole("link", { name: "GROUND RCA home" });
+    expect(homeLink).toHaveTextContent("GROUND//RCA");
+    expect(homeLink.querySelector(".brand-mark")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "Incident Time Machine" })).toBeInTheDocument();
     expect(screen.getAllByText(/payment:8080/).length).toBeGreaterThan(0);
     expect(screen.getAllByText("Supported").length).toBeGreaterThan(0);

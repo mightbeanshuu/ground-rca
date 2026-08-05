@@ -186,7 +186,11 @@ The system uses tonal layering and one-pixel separators instead of drop shadows.
 
 ### Navigation
 
-The sticky translucent top control plane contains the wordmark, evidence search, three view controls and live deployment state. Active views use a raised neutral surface, not brand-color fill. At the narrow breakpoint the mark becomes `G//R`, text labels become accessible icon controls, and the diagnosis precedes workflow metadata.
+The sticky translucent top control plane contains the Proof Aperture lockup, evidence search, three view controls and live deployment state. Active views use a raised neutral surface, not brand-color fill. At the narrow breakpoint the lockup becomes the symbol alone, text labels become accessible icon controls, and the diagnosis precedes workflow metadata.
+
+### Identity
+
+The **Proof Aperture** is the product mark: four open corners define the bounded evidence context, the upper node represents a cited decision, and its causal stem resolves at the root-cause node. Operational Teal appears only inside the active decision node. The mark remains legible at 16px, works in monochrome, and is paired with live IBM Plex Mono text rather than rasterized lettering.
 
 ### Incident Time Machine
 

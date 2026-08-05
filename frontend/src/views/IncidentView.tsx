@@ -17,7 +17,7 @@ import {
   TerminalSquare,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import type { EvidenceRef, TimedInvestigation } from "../domain/types";
+import type { EvidenceRef, IncidentDecision, TimedInvestigation } from "../domain/types";
 import benchmark from "../data/live-benchmark.json";
 import { Metric, PanelHeading, VerdictMark } from "../components/Primitives";
 
@@ -41,6 +41,41 @@ function evidenceIcon(type: EvidenceRef["source_type"]) {
   if (type === "metric") return Database;
   if (type === "runbook") return FileCheck2;
   return TerminalSquare;
+}
+
+const workflowLabels: Record<string, string> = {
+  "state.received": "Incident received",
+  "state.snapshotting": "Evidence boundary opened",
+  "evidence.snapshot_created": "Evidence snapshot sealed",
+  "state.investigating": "Competing causes generated",
+  "agent.hypotheses_created": "Investigator completed",
+  "state.challenging": "Contradiction review started",
+  "agent.hypotheses_challenged": "Alternative challenged",
+  "state.verifying": "Claim lineage verified",
+  "decision.supported": "Decision supported",
+};
+
+function workflowLabel(eventType: string) {
+  return workflowLabels[eventType] ?? eventType.replaceAll("_", " ").replaceAll(".", " · ");
+}
+
+function DecisionStatusMark({ status }: { status: IncidentDecision["status"] }) {
+  const config: Record<
+    IncidentDecision["status"],
+    { label: string; tone: "success" | "warning" | "danger"; Icon: typeof Check }
+  > = {
+    SUPPORTED: { label: "Supported", tone: "success", Icon: ShieldCheck },
+    ABSTAINED: { label: "Abstained", tone: "warning", Icon: Ban },
+    DEGRADED: { label: "Degraded", tone: "danger", Icon: AlertTriangle },
+    HUMAN_REVIEW: { label: "Human review", tone: "warning", Icon: AlertTriangle },
+  };
+  const { label, tone, Icon } = config[status];
+  return (
+    <span className={`status-mark status-mark--${tone}`}>
+      <Icon aria-hidden="true" size={15} strokeWidth={2.1} />
+      <span>{label}</span>
+    </span>
+  );
 }
 
 export function IncidentView({
@@ -94,6 +129,8 @@ export function IncidentView({
     decision.quarantined_source_ids.includes("incident-note-injection");
   const incidentLabel = `INC-${incident.id.slice(0, 8).toUpperCase()}`;
   const auditTraceId = decision.audit_trace_id;
+  const supportedHypothesis = decision.hypotheses.find((item) => item.status === "SUPPORTED");
+  const contradictedCount = decision.hypotheses.filter((item) => item.status === "CONTRADICTED").length;
 
   async function copyAuditTrace() {
     await navigator.clipboard.writeText(auditTraceId);
@@ -103,26 +140,33 @@ export function IncidentView({
 
   return (
     <div className="incident-layout">
-      <aside className="incident-rail" aria-label="Incident and workflow">
+      <aside className="incident-rail" aria-label="Incident and workflow" tabIndex={0}>
         <section className="rail-section rail-section--incident">
-          <div className="rail-label">Active labelled fixture</div>
+          <div className="rail-status">
+            <i aria-hidden="true" /> {decision.status === "SUPPORTED" ? "Decision verified" : "Decision bounded"}
+          </div>
+          <div className="rail-label">Live incident workspace</div>
           <strong className="incident-code">{incidentLabel}</strong>
           <p>{incident.alert_fingerprint}</p>
           <div className="incident-meta">
             <span className="severity"><AlertTriangle size={13} /> High severity</span>
             <span className="evidence-level">{decision.evidence_level} · Challenged</span>
           </div>
+          <dl className="incident-facts">
+            <div><dt>Service</dt><dd><code>{incident.service_id}</code></dd></div>
+            <div><dt>Declared</dt><dd>{formatTime(incident.incident_at)} UTC</dd></div>
+          </dl>
         </section>
 
         <section className="rail-section workflow" aria-labelledby="workflow-title">
-          <h2 id="workflow-title">Workflow evidence</h2>
+          <h2 id="workflow-title">Investigation trace</h2>
           <ol>
             {audit.events.map((event) => (
               <li key={event.sequence}>
                 <span className="workflow__node"><Check size={12} aria-hidden="true" /></span>
                 <span>
-                  <strong>{event.event_type.replaceAll(".", " · ")}</strong>
-                  <small>Audit event {event.sequence}</small>
+                  <strong>{workflowLabel(event.event_type)}</strong>
+                  <small>Audit event {String(event.sequence).padStart(2, "0")}</small>
                 </span>
               </li>
             ))}
@@ -130,7 +174,7 @@ export function IncidentView({
         </section>
 
         <section className="rail-section agents" aria-labelledby="agents-title">
-          <h2 id="agents-title">Bounded agents</h2>
+          <h2 id="agents-title">Bounded review</h2>
           {[
             ["Investigator", "Generated two falsifiable hypotheses"],
             ["Challenger", "Rejected the database explanation"],
@@ -144,7 +188,49 @@ export function IncidentView({
         </section>
       </aside>
 
-      <main className="investigation-canvas">
+      <main className="investigation-canvas" tabIndex={0}>
+        <section className="decision-brief" aria-labelledby="decision-title">
+          <header className="decision-brief__header">
+            <div className="decision-context">
+              <span><i aria-hidden="true" /> Active decision</span>
+              <code>{incidentLabel}</code>
+              <span>{formatTime(incident.incident_at)} UTC</span>
+            </div>
+            <DecisionStatusMark status={decision.status} />
+          </header>
+
+          <div className="decision-brief__body">
+            <div className="decision-statement">
+              <span>{decision.status === "SUPPORTED" ? "Verified root cause" : "Decision boundary"}</span>
+              <h1 id="decision-title">{decision.root_cause ?? "No root cause has met the evidence threshold."}</h1>
+              <p>{supportedHypothesis?.reason ?? "The surviving explanation is supported by the sealed evidence snapshot."}</p>
+            </div>
+            <dl className="decision-facts">
+              <div>
+                <dt>Evidence level</dt>
+                <dd><span>{decision.evidence_level}</span><small>Challenged</small></dd>
+              </div>
+              <div>
+                <dt>Claims cited</dt>
+                <dd><span>{claimsWithEvidence}/{decision.claims.length}</span><small>{decision.evidence.length} sources</small></dd>
+              </div>
+              <div>
+                <dt>Alternatives rejected</dt>
+                <dd><span>{contradictedCount}</span><small>Contradicted</small></dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="decision-brief__action">
+            <span className="decision-action-icon"><ArrowRight aria-hidden="true" size={18} /></span>
+            <div>
+              <h2>Engineer-owned next action</h2>
+              <p>{decision.next_step ?? "Gather more authorized incident evidence before acting."}</p>
+            </div>
+            <span className="decision-lock"><LockKeyhole size={14} /> Read-only recommendation</span>
+          </div>
+        </section>
+
         <section className="panel timeline-panel" aria-label="Incident Time Machine">
           <PanelHeading
             title="Incident Time Machine"
@@ -226,19 +312,11 @@ export function IncidentView({
           </div>
         </section>
 
-        <section className="next-action" aria-labelledby="next-action-title">
-          <ArrowRight aria-hidden="true" />
-          <div>
-            <h2 id="next-action-title">Engineer-owned next action</h2>
-            <p>{decision.next_step}</p>
-          </div>
-          <span><LockKeyhole size={14} /> Read-only recommendation</span>
-        </section>
       </main>
 
-      <aside className="proof-chain" aria-label="Proof chain">
+      <aside className="proof-chain" aria-label="Proof chain" tabIndex={0}>
         <PanelHeading
-          title="Proof chain"
+          title="Decision proof"
           description={`${claimsWithEvidence}/${decision.claims.length} decision claims cited`}
           action={
             <button className="icon-button" onClick={copyAuditTrace} aria-label="Copy audit trace ID">
