@@ -4,6 +4,12 @@
 
 GROUND//RCA is a temporal incident-investigation system for on-call engineers. It retrieves the evidence that was authorized and valid when an incident happened, proposes competing hypotheses, challenges them, verifies every surviving claim, and emits either a cited decision or an explicit abstention.
 
+- **Public API/docs:** https://ground-rca.vercel.app/docs
+- **Health:** https://ground-rca.vercel.app/health
+- **Working public demo:** `POST https://ground-rca.vercel.app/api/v1/demo/investigate`
+
+The Vercel endpoint is intentionally stateless because serverless scratch storage is not durable. It runs one complete labelled investigation per request. Durable local incident persistence remains available through the regular incident endpoints; production persistence moves to PostgreSQL in the next milestone.
+
 ## Current implementation status
 
 This repository is at **vertical slice 0.1**, not at the portfolio's 97-point acceptance gate.
