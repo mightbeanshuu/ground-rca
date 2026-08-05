@@ -7,6 +7,7 @@ GROUND//RCA is a temporal incident-investigation system for on-call engineers. I
 - **Public API/docs:** https://ground-rca.vercel.app/docs
 - **Health:** https://ground-rca.vercel.app/health
 - **Working public demo:** `POST https://ground-rca.vercel.app/api/v1/demo/investigate`
+- **Operations dashboard:** https://ground-rca-console.vercel.app
 
 The Vercel endpoint is intentionally stateless because serverless scratch storage is not durable. It runs one complete labelled investigation per request. Durable local incident persistence remains available through the regular incident endpoints; production persistence moves to PostgreSQL in the next milestone.
 
@@ -25,6 +26,11 @@ Implemented now:
 - claim-level evidence references and `SUPPORTED` / `CONTRADICTED` / `INSUFFICIENT` verdicts;
 - a labelled payment-endpoint regression fixture, including a stale runbook, quarantined injection and cross-tenant canary;
 - tests for the happy path, stale evidence, tenant isolation, idempotency, abstention and audit integrity.
+- a React/TypeScript Incident Observatory that consumes the live API;
+- recruiter-visible Incident, AI Ops and Architecture evidence views;
+- a versioned live latency benchmark with raw samples and an executable generator;
+- explicit `Not instrumented`, `Not configured` and `Not established` states for unsupported operational claims;
+- frontend lint, strict TypeScript build, component tests and automated accessibility assertions.
 
 Not implemented yet:
 
@@ -33,12 +39,13 @@ Not implemented yet:
 - LangGraph checkpoints and asynchronous workers/outbox;
 - real OpenTelemetry Astronomy Shop adapters;
 - provider-backed embeddings/reranking and LLM reasoning;
-- React command center—the design workflow is awaiting the product-style answers documented in `docs/UI_DECISIONS_REQUIRED.md`;
 - replay service, load/chaos suite and full 36-case locked evaluation.
 
 The current technical score is therefore **not yet scored**. See the strict ledger in the project research artifacts; do not describe this slice as production-ready.
 
 The complete role-to-proof backlog is tracked in [`docs/JD_TRACEABILITY.md`](docs/JD_TRACEABILITY.md). It covers every responsibility in the supplied Cognizant Ace Frontier Engineer JD and labels each row `Verified`, `Partial` or `Planned`.
+
+The selected technologies, transferable skill groups and credential boundaries are documented in [`docs/TECH_STACK.md`](docs/TECH_STACK.md). Exact metric definitions and current raw benchmark evidence are documented in [`docs/MEASUREMENT_CONTRACT.md`](docs/MEASUREMENT_CONTRACT.md).
 
 ## Run the API
 
@@ -49,6 +56,18 @@ uv run uvicorn app.main:app --reload --port 8000
 ```
 
 Open `http://localhost:8000/docs`.
+
+## Run the dashboard
+
+Start the API first, then:
+
+```bash
+cd frontend
+pnpm install
+pnpm dev
+```
+
+Open `http://localhost:5173`. The Vite development server proxies `/api` and `/health` to `http://127.0.0.1:8000` by default. Set `GROUND_RCA_API_TARGET` only when intentionally testing another backend.
 
 Demo requests require explicit MVP identity headers:
 
@@ -81,6 +100,11 @@ For a serverless-safe public demonstration, call `POST /api/v1/demo/investigate`
 ```bash
 cd backend
 uv run pytest
+
+cd ../frontend
+pnpm lint
+pnpm test
+pnpm build
 ```
 
 Or run the repository validation entry point:
@@ -92,6 +116,11 @@ Or run the repository validation entry point:
 ## Architecture boundary in this slice
 
 ```text
+React Incident Observatory
+  → live API response + browser round-trip measurement
+  → causal timeline + challenged hypotheses + proof chain
+  → AI Ops measurement contract + capability evidence ledger
+
 FastAPI request
   → demo identity + idempotency gate
   → immutable time/tenant/role-filtered evidence snapshot

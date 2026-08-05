@@ -8,5 +8,6 @@ __pycache__/
 *.db
 backend/.coverage
 backend/htmlcov/
-web/node_modules/
-web/dist/
+frontend/node_modules/
+frontend/dist/
+frontend/coverage/

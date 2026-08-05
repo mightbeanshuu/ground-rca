@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/api/:path*",
+      "destination": "https://ground-rca.vercel.app/api/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://ground-rca.vercel.app/health"
+    }
+  ]
+}
