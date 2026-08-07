@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { runDemoInvestigation } from "../api/groundRca";
+import { BrandMark } from "../components/BrandMark";
 import { ArchitectureView } from "../views/ArchitectureView";
 import { IncidentView } from "../views/IncidentView";
 import { OpsView } from "../views/OpsView";
@@ -68,7 +69,9 @@ export function App() {
       <a className="skip-link" href="#main-content">Skip to main content</a>
       <header className="topbar">
         <a className="wordmark" href="/" aria-label="GROUND RCA home">
-          GROUND<span>//</span>RCA
+          <BrandMark className="brand-mark" />
+          <span className="wordmark__name">GROUND<i>//</i>RCA</span>
+          <small>Incident observatory</small>
         </a>
 
         <label className="global-search">
@@ -100,9 +103,9 @@ export function App() {
         </nav>
 
         <div className="deployment-state" title="Backend deployment mode">
+          <i aria-hidden="true" />
           <ServerCog aria-hidden="true" size={15} />
           <span>Public stateless demo</span>
-          <i aria-hidden="true" />
         </div>
 
         <button

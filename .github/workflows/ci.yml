@@ -10,14 +10,51 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: ground_rca
+          POSTGRES_PASSWORD: ground_rca
+          POSTGRES_DB: ground_rca_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ground_rca -d ground_rca_test"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      GROUND_RCA_TEST_DATABASE_URL: postgresql+psycopg://ground_rca:ground_rca@localhost:5432/ground_rca_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.13"
-      - run: uv sync --extra dev --locked
+      - run: uv sync --extra dev --extra postgres --locked
       - run: uv run ruff check .
+
+      # The SQLite fallback must stay green on its own, because it is what the stateless
+      # serverless demo runs.
+      - name: Test SQLite fallback path
+        env:
+          GROUND_RCA_TEST_DATABASE_URL: postgresql+psycopg://localhost:59999/unreachable
+        run: uv run pytest -q
+
       - run: uv run pytest --cov=app --cov-report=term-missing
+
+      # A skipped Postgres suite looks identical to a passing one in the summary line.
+      # Fail the build rather than let pgvector coverage silently disappear.
+      - name: Assert the PostgreSQL suite actually ran
+        run: |
+          uv run pytest tests/test_postgres_retrieval.py tests/test_graph.py \
+            -q --no-header -rs > pg.log 2>&1 || { cat pg.log; exit 1; }
+          cat pg.log
+          if grep -qi "skipped" pg.log; then
+            echo "::error::PostgreSQL tests were skipped; pgvector/FTS coverage did not run."
+            exit 1
+          fi
+
       - run: docker compose -f ../docker-compose.yml config
 
   frontend:

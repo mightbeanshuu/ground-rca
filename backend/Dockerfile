@@ -7,8 +7,10 @@ WORKDIR /app
 
 COPY pyproject.toml ./
 COPY app ./app
+COPY scripts ./scripts
 
-RUN pip install --no-cache-dir .
+# The postgres extra brings psycopg and the durable LangGraph checkpoint saver.
+RUN pip install --no-cache-dir ".[postgres]"
 
 EXPOSE 8000
 

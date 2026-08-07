@@ -86,7 +86,13 @@ export function ArchitectureView() {
           </label>
         </header>
 
-        <div className="capability-table-wrap">
+        <p className="table-scroll-hint">Swipe horizontally to inspect status, depth and evidence.</p>
+        <div
+          className="capability-table-wrap"
+          role="region"
+          aria-label="Scrollable capability ledger"
+          tabIndex={0}
+        >
           <table className="capability-table">
             <thead>
               <tr><th>Capability</th><th>Status</th><th>Depth</th><th>Evidence boundary</th></tr>

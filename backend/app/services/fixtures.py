@@ -4,16 +4,24 @@ from hashlib import sha256
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.db.models import KnowledgeDocument
+from app.services.embeddings import EmbeddingProvider, build_embedding_provider
 
 
 def _checksum(content: str) -> str:
     return sha256(content.encode("utf-8")).hexdigest()
 
 
-def seed_demo_knowledge(session: Session) -> None:
+def seed_demo_knowledge(session: Session, embedder: EmbeddingProvider | None = None) -> None:
     if session.scalar(select(KnowledgeDocument.id).limit(1)) is not None:
         return
+
+    if embedder is None:
+        settings = get_settings()
+        embedder = build_embedding_provider(
+            settings.embedding_provider, settings.embedding_model
+        )
 
     documents = [
         {
@@ -115,9 +123,13 @@ def seed_demo_knowledge(session: Session) -> None:
         },
     ]
 
-    for raw in documents:
+    # Embed in one batch so a provider-backed model costs a single round trip.
+    vectors = embedder.embed_documents([raw["content"] for raw in documents])
+    for raw, vector in zip(documents, vectors, strict=True):
         raw.setdefault("quarantined", False)
         raw.setdefault("trust_level", "trusted")
         raw["checksum"] = _checksum(raw["content"])
+        raw["embedding"] = vector
+        raw["embedding_model"] = embedder.model_id
         session.add(KnowledgeDocument(**raw))
     session.commit()

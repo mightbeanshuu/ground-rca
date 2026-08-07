@@ -1,14 +1,34 @@
 services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ground_rca
+      POSTGRES_PASSWORD: ground_rca
+      POSTGRES_DB: ground_rca
+    ports:
+      - "5432:5432"
+    volumes:
+      - ground_rca_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ground_rca -d ground_rca"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   api:
     build:
       context: ./backend
     environment:
-      GROUND_RCA_DATABASE_URL: sqlite:////data/ground_rca.db
+      GROUND_RCA_DATABASE_URL: postgresql+psycopg://ground_rca:ground_rca@db:5432/ground_rca
       GROUND_RCA_SEED_DEMO_DATA: "true"
+      # "hash" is the offline deterministic baseline. Set to "openai" and supply
+      # OPENAI_API_KEY to use provider-backed embeddings, then run scripts/reindex.py.
+      GROUND_RCA_EMBEDDING_PROVIDER: "hash"
     ports:
       - "8000:8000"
-    volumes:
-      - ground_rca_data:/data
+    depends_on:
+      db:
+        condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
       interval: 5s
@@ -16,4 +36,4 @@ services:
       retries: 10
 
 volumes:
-  ground_rca_data:
+  ground_rca_pgdata:
